@@ -1,4 +1,4 @@
-# Diabetes Risk Prediction & Health Consultation Platform
+# Diabetes Risk Prediction Platform with Django and TensorFlow
 
 ## Project Overview
 
