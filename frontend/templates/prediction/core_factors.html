@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}患病核心因素展示{% endblock %}
+{% block extra_css %}
+<style>
+  .core-card h2 { margin: 0 0 8px; font-size: 22px; font-weight: 600; color: #1e293b; }
+  .core-card .desc { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+  .core-chart-wrap { background: linear-gradient(180deg, #f8fafc 0%, #fff 100%); border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid #e2e8f0; }
+  .core-chart-wrap #chart { width: 100%; height: 340px; }
+  .core-chart-wrap .chart-row { margin-bottom: 24px; }
+  .core-chart-wrap .chart-row:last-child { margin-bottom: 0; }
+  #heatmap-chart { width: 100%; height: 320px; }
+  #lifestyle-disease-chart { width: 100%; height: 260px; }
+  .core-table { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .core-table thead { background: linear-gradient(135deg, #1e4a8a 0%, #2c5aa0 100%); color: #fff; }
+  .core-table th { padding: 14px 16px; text-align: left; font-weight: 600; font-size: 14px; }
+  .core-table td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+  .core-table tbody tr:nth-child(even) { background: #f8fafc; }
+  .core-table tbody tr:hover { background: #f1f5f9; }
+  .core-table tbody tr:last-child td { border-bottom: none; }
+  .core-table .weight { text-align: right; font-weight: 500; color: #1e293b; }
+  .core-empty { padding: 24px; background: #f8fafc; border-radius: 10px; color: #64748b; }
+  .core-empty a { color: #2c5aa0; font-weight: 500; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card core-card">
+  <h2>患病核心因素 Top10</h2>
+  {% if factors %}
+    <p class="desc">以下为与糖尿病相关的核心因素及权重（可在后台维护）。</p>
+    <p style="margin-bottom:16px;"><a href="{% url 'prediction:core_factors_export_pdf' %}" class="btn btn-secondary btn-sm">导出 PDF 报告</a></p>
+    <div class="core-chart-wrap"><div id="chart"></div></div>
+    {% if heatmap_json %}
+    <h3 style="font-size:16px;color:#334155;margin:24px 0 8px;">生理指标相关矩阵（热力图）</h3>
+    <p class="desc">基于预测记录中的生理与生活习惯指标计算相关系数，仅供参考。</p>
+    <div class="core-chart-wrap chart-row"><div id="heatmap-chart"></div></div>
+    {% endif %}
+    {% if lifestyle_disease_json %}
+    <h3 style="font-size:16px;color:#334155;margin:24px 0 8px;">生活习惯与患病率</h3>
+    <p class="desc">按体育锻炼/吸烟分组后的平均患病概率（%）。</p>
+    <div class="core-chart-wrap chart-row"><div id="lifestyle-disease-chart"></div></div>
+    {% endif %}
+    <table class="core-table">
+      <thead><tr><th>因素</th><th class="weight">权重</th></tr></thead>
+      <tbody>
+        {% for f in factors %}
+        <tr><td>{{ f.name }}</td><td class="weight">{{ f.weight|floatformat:4 }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="core-empty">暂无核心因素数据。请在 <a href="/admin/">后台</a> 添加 <strong>核心因素</strong> 记录，或运行数据挖掘后导入。</div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if chart_data_json or heatmap_json or lifestyle_disease_json %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+(function(){
+  {% if chart_data_json %}
+  var data = {{ chart_data_json|safe }};
+  if (data && data.length) {
+    var names = data.map(function(d){ return d.name; });
+    var weights = data.map(function(d){ return d.weight; });
+    var dom = document.getElementById('chart');
+    if (dom) {
+      var chart = echarts.init(dom);
+      chart.setOption({
+        tooltip: { trigger: 'axis', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        toolbox: { feature: { saveAsImage: { title: '导出图片' } } },
+        grid: { left: '12%', right: '8%', top: '10%', bottom: '15%' },
+        xAxis: { type: 'category', data: names, axisLabel: { rotate: 25, fontSize: 12 }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', axisLine: { show: false }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b' } },
+        series: [{ type: 'bar', data: weights, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#3b82f6' }, { offset: 1, color: '#1d4ed8' }] }, borderRadius: [6, 6, 0, 0] }, barWidth: '52%' }]
+      });
+    }
+  }
+  {% endif %}
+  {% if heatmap_json %}
+  (function(){
+    var hm = {{ heatmap_json|safe }};
+    if (!hm || !hm.dimensions || !hm.data) return;
+    var dom = document.getElementById('heatmap-chart');
+    if (!dom) return;
+    var chart = echarts.init(dom);
+    chart.setOption({
+      tooltip: { position: 'top' },
+      toolbox: { feature: { saveAsImage: { title: '导出图片' } } },
+      grid: { left: '15%', right: '15%', top: '10%', bottom: '15%' },
+      xAxis: { type: 'category', data: hm.dimensions, splitArea: { show: true }, axisLabel: { fontSize: 11 } },
+      yAxis: { type: 'category', data: hm.dimensions, splitArea: { show: true }, axisLabel: { fontSize: 11 } },
+      visualMap: { min: -1, max: 1, calculable: true, orient: 'horizontal', left: 'center', bottom: '0%', inRange: { color: ['#1d4ed8', '#93c5fd', '#fef3c7', '#f97316'] } },
+      series: [{ type: 'heatmap', data: hm.data, label: { show: false }, emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' } } }]
+    });
+  })();
+  {% endif %}
+  {% if lifestyle_disease_json %}
+  (function(){
+    var data = {{ lifestyle_disease_json|safe }};
+    if (!data || !data.length) return;
+    var names = data.map(function(d){ return d.name; });
+    var values = data.map(function(d){ return d.value; });
+    var dom = document.getElementById('lifestyle-disease-chart');
+    if (!dom) return;
+    var chart = echarts.init(dom);
+    chart.setOption({
+      tooltip: { trigger: 'axis' },
+      toolbox: { feature: { saveAsImage: { title: '导出图片' } } },
+      grid: { left: '12%', right: '10%', top: '10%', bottom: '18%' },
+      xAxis: { type: 'category', data: names, axisLabel: { fontSize: 11 }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+      yAxis: { type: 'value', name: '平均患病概率(%)', axisLine: { show: false }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+      series: [{ type: 'bar', data: values, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#0ea5e9' }, { offset: 1, color: '#0369a1' }] }, borderRadius: [6, 6, 0, 0] }, barWidth: '50%' }]
+    });
+  })();
+  {% endif %}
+})();
+</script>
+{% endif %}
+{% endblock %}

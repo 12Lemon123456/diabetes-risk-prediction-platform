@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}糖尿病预测与咨询系统{% endblock %}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; padding: 0; background: linear-gradient(160deg, #f0f4f8 0%, #e2e8f0 100%); min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #1e4a8a 0%, #2c5aa0 100%); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 12px rgba(0,0,0,0.15); flex-wrap: wrap; gap: 10px; }
+    .header .brand { font-size: 18px; font-weight: 700; white-space: nowrap; letter-spacing: 0.02em; }
+    .header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; justify-content: flex-end; }
+    .header nav a { color: rgba(255,255,255,0.95); text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 6px; transition: color 0.2s, background 0.2s; }
+    .header nav a:hover { color: #fff; background: rgba(255,255,255,0.12); text-decoration: none; }
+    .container { max-width: 900px; margin: 28px auto; padding: 0 20px; }
+    .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 28px; margin-bottom: 20px; }
+    .btn { display: inline-block; padding: 10px 20px; background: #2c5aa0; color: #fff; border: none; border-radius: 8px; cursor: pointer; text-decoration: none; font-size: 15px; transition: background 0.2s, transform 0.1s; }
+    .btn:hover { background: #1e4a8a; }
+    .btn:active { transform: scale(0.98); }
+    .btn-secondary { background: #64748b; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-sm { padding: 8px 14px; font-size: 14px; border-radius: 6px; }
+    .form-row { margin-bottom: 14px; }
+    .form-row label { display: inline-block; width: 220px; font-weight: 500; color: #334155; }
+    .form-row input { padding: 10px 14px; width: 220px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 15px; transition: border-color 0.2s; }
+    .form-row input:focus { outline: none; border-color: #2c5aa0; box-shadow: 0 0 0 3px rgba(44,90,160,0.15); }
+    .errorlist { color: #dc2626; margin: 4px 0 0; padding: 0; list-style: none; font-size: 14px; }
+    .risk-low { color: #16a34a; font-weight: 500; }
+    .risk-medium { color: #ca8a04; font-weight: 500; }
+    .risk-high { color: #dc2626; font-weight: 500; }
+    .pwd-toggle { margin-left: 10px; padding: 4px 10px; font-size: 13px; color: #2c5aa0; cursor: pointer; text-decoration: none; border: 1px solid #93c5fd; border-radius: 6px; background: #eff6ff; transition: background 0.2s, border-color 0.2s; }
+    .pwd-toggle:hover { background: #dbeafe; border-color: #2c5aa0; }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <header class="header">
+    <span class="brand">糖尿病预测与咨询系统</span>
+    <nav>
+      <a href="{% url 'prediction:home' %}">首页</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'prediction:predict' %}">个体风险预测</a>
+        <a href="{% url 'prediction:history' %}">预测记录</a>
+        <a href="{% url 'prediction:compare' %}">个体群体对比</a>
+        <a href="{% url 'prediction:core_factors' %}">核心因素</a>
+        <a href="{% url 'prediction:chat' %}">AI 咨询</a>
+        {% if user_profile and user_profile.is_staff_or_admin %}
+          <a href="{% url 'prediction:statistics' %}">患者统计</a>
+          <a href="{% url 'prediction:data_quality' %}">数据质量</a>
+        {% endif %}
+        <a href="{% url 'prediction:feedback_submit' %}">反馈</a>
+        <a href="{% url 'accounts:profile_edit' %}">个人资料</a>
+        <a href="{% url 'accounts:logout' %}">退出</a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}">登录</a>
+        <a href="{% url 'accounts:register' %}">注册</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

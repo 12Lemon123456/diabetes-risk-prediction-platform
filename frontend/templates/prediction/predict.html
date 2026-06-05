@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}个体风险预测{% endblock %}
+{% block extra_css %}
+<style>
+  .predict-card h2 { margin: 0 0 20px; font-size: 22px; font-weight: 600; color: #1e293b; }
+  .predict-demo { background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%); padding: 14px 18px; border-radius: 10px; color: #0c4a6e; border: 1px solid #7dd3fc; margin-bottom: 20px; font-size: 14px; line-height: 1.5; }
+  .predict-demo code { background: rgba(255,255,255,0.7); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .predict-result { background: linear-gradient(145deg, #f0fdf4 0%, #dcfce7 100%); padding: 20px; border-radius: 10px; border: 1px solid #86efac; margin-bottom: 24px; }
+  .predict-result p { margin: 8px 0; font-size: 16px; }
+  .predict-result .big { font-size: 20px; font-weight: 600; color: #1e293b; }
+  .predict-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px 24px; margin-bottom: 24px; }
+  .predict-form p { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  .predict-form label { font-weight: 500; color: #334155; font-size: 14px; }
+  .predict-form input { padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 15px; max-width: 100%; }
+  .predict-form input:focus { outline: none; border-color: #2c5aa0; box-shadow: 0 0 0 3px rgba(44,90,160,0.12); }
+  .predict-submit { margin-top: 8px; }
+  .predict-submit .btn { padding: 12px 32px; font-size: 16px; border-radius: 8px; }
+  .predict-waiting {
+    display: none; margin-top: 16px; padding: 16px 20px; border-radius: 10px;
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #fcd34d;
+    color: #92400e; font-size: 15px; font-weight: 500;
+  }
+  .predict-waiting.show { display: block; }
+  .predict-submit .btn:disabled { opacity: 0.8; cursor: not-allowed; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card predict-card">
+  <h2>个体风险预测</h2>
+  {% if demo_mode %}
+    <div class="predict-demo">当前为<strong>演示模式</strong>（未加载真实模型）。将 <code>diabetes_model.keras</code>、<code>scaler.joblib</code>、<code>feature_cols.joblib</code> 放入 <code>model_assets/</code> 目录后可使用真实模型。</div>
+  {% endif %}
+  {% if result %}
+    <div class="predict-result">
+      <p class="big">患病概率：{{ result.probability|floatformat:2 }}%</p>
+      <p><strong>风险等级：</strong>
+        <span class="risk-{{ result.risk_level }}">{{ result.risk_level }}</span>
+        {% if result.risk_level == 'low' %}（低风险 &lt;30%）{% endif %}
+        {% if result.risk_level == 'medium' %}（中风险 30%-60%）{% endif %}
+        {% if result.risk_level == 'high' %}（高风险 &gt;60%）{% endif %}
+      </p>
+      <p style="color:#64748b;font-size:14px;">已保存到预测记录。</p>
+      {% if result.suggestions %}
+        <p style="margin-top:14px;font-weight:600;color:#1e293b;">个性化建议：</p>
+        <ul style="margin:6px 0 0;padding-left:20px;color:#475569;font-size:14px;line-height:1.6;">
+          {% for s in result.suggestions %}<li>{{ s }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  {% endif %}
+  <form method="post" class="form-with-pwd-toggle" id="predict-form">
+    {% csrf_token %}
+    <div class="predict-form">{{ form.as_p }}</div>
+    <div class="predict-submit"><button type="submit" class="btn" id="predict-submit-btn">提交预测</button></div>
+    <p class="predict-waiting" id="predict-waiting">结果可能需要 1～2 分钟，请耐心等待。</p>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  var form = document.getElementById('predict-form');
+  var btn = document.getElementById('predict-submit-btn');
+  var waiting = document.getElementById('predict-waiting');
+  if (form && btn && waiting) {
+    form.addEventListener('submit', function() {
+      btn.disabled = true;
+      btn.textContent = '预测中…';
+      waiting.classList.add('show');
+    });
+  }
+})();
+</script>
+{% endblock %}

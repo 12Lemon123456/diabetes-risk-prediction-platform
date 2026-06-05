@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block extra_css %}
+<style>
+  .login-card {
+    max-width: 440px; margin: 32px auto; padding: 40px 36px;
+    background: #fff; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+    border: 1px solid rgba(44,90,160,0.08); border-left: 4px solid #2c5aa0;
+  }
+  .login-card h2 {
+    margin: 0 0 28px; font-size: 26px; color: #1e293b; font-weight: 700;
+    letter-spacing: -0.02em; padding-bottom: 16px; border-bottom: 1px solid #f1f5f9;
+  }
+  .login-card .msg-success {
+    margin-bottom: 20px; padding: 14px 16px; border-radius: 10px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border: 1px solid #a7f3d0; color: #065f46; font-size: 14px; font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 1px 3px rgba(5,150,105,0.08);
+  }
+  .login-card .msg-success::before { content: '✓'; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: #10b981; color: #fff; border-radius: 50%; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .login-card .form-row { margin-bottom: 18px; }
+  .login-card .form-row label { display: block; margin-bottom: 8px; font-weight: 600; color: #334155; font-size: 14px; }
+  .login-card .form-row input {
+    width: 100%; max-width: 100%; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid #e2e8f0; font-size: 15px; background: #fafafa;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .login-card .form-row input:focus {
+    outline: none; border-color: #2c5aa0; box-shadow: 0 0 0 3px rgba(44,90,160,0.12); background: #fff;
+  }
+  .login-card .btn[type=submit] {
+    width: 100%; padding: 14px; margin-top: 12px; font-size: 16px; font-weight: 600;
+    border-radius: 10px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #1e4a8a 0%, #2c5aa0 100%); color: #fff;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .login-card .btn[type=submit]:hover {
+    transform: translateY(-1px); box-shadow: 0 6px 20px rgba(44,90,160,0.35);
+  }
+  .login-card .btn[type=submit]:active { transform: translateY(0); }
+  .register-link {
+    margin-top: 24px; padding-top: 24px; border-top: 1px solid #f1f5f9;
+    text-align: center; font-size: 14px; color: #64748b;
+  }
+  .register-link a {
+    color: #2c5aa0; font-weight: 600; text-decoration: none;
+    padding: 4px 8px; border-radius: 6px; transition: background 0.2s, color 0.2s;
+  }
+  .register-link a:hover { background: #eff6ff; color: #1e4a8a; text-decoration: none; }
+  .test-accounts {
+    margin-top: 28px; padding-top: 24px; border-top: 1px solid #f1f5f9;
+  }
+  .test-accounts .label { margin: 0 0 14px; font-size: 13px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .test-accounts .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .one-click-login {
+    padding: 10px 18px; border-radius: 10px; border: none; font-weight: 600; font-size: 14px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .one-click-login:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.12); }
+  .one-click-login.patient { background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: #fff; }
+  .one-click-login.patient:hover { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); }
+  .one-click-login.staff { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #fff; }
+  .one-click-login.staff:hover { background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%); }
+  .login-card .pwd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .login-card .pwd-row label { flex: 0 0 100%; }
+  .login-card .pwd-row .pwd-input-wrap {
+    display: flex; align-items: center; gap: 10px; flex: 1 1 auto; max-width: 100%;
+  }
+  .login-card .pwd-row .pwd-input-wrap input { flex: 1; min-width: 0; }
+  .login-card .pwd-toggle {
+    flex: 0 0 auto; padding: 10px 16px; font-size: 13px; font-weight: 500;
+    color: #2c5aa0; cursor: pointer; border: 1px solid #93c5fd; border-radius: 10px;
+    background: #eff6ff; white-space: nowrap; transition: background 0.2s, border-color 0.2s;
+  }
+  .login-card .pwd-toggle:hover { background: #dbeafe; border-color: #2c5aa0; }
+  .login-card .form-row input::placeholder { color: #94a3b8; }
+  .login-card .form-row input.input-error { border-color: #f87171; background: #fef2f2; }
+  .login-card .form-row input.input-error:focus { box-shadow: 0 0 0 3px rgba(248,113,113,0.2); }
+  .login-card .errorlist {
+    margin: 8px 0 0; padding: 10px 12px; list-style: none; font-size: 13px;
+    color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca;
+    border-radius: 8px; line-height: 1.4;
+  }
+  .login-card .form-feedback { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 14px; }
+  .login-card .form-feedback.show { display: block; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card login-card">
+  <h2>登录</h2>
+  {% if show_registered_message %}<p class="msg-success">注册成功，请登录。</p>{% endif %}
+  <form method="post" class="form-with-pwd-toggle" id="login-form" novalidate>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <p class="form-feedback" id="login-feedback"></p>
+    <button type="submit" class="btn">登录</button>
+  </form>
+  <p class="register-link">还没有账号？<a href="{% url 'accounts:register' %}">去注册</a></p>
+  <div class="test-accounts">
+    <p class="label">测试账号一键登录</p>
+    <div class="btns">
+      <button type="button" class="btn btn-sm one-click-login patient" data-username="patient1" data-password="test1234">患者 (patient1)</button>
+      <button type="button" class="btn btn-sm one-click-login staff" data-username="staff1" data-password="test1234">医护人员 (staff1)</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  var form = document.getElementById('login-form');
+  var feedback = document.getElementById('login-feedback');
+  if (!form) return;
+  var usernameInput = form.querySelector('input[name=username]');
+  var passwordInput = form.querySelector('input[name=password]');
+  if (usernameInput) usernameInput.placeholder = '请输入用户名';
+  if (passwordInput) passwordInput.placeholder = '请输入密码';
+  form.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input', function(){ inp.classList.remove('input-error'); if (feedback) { feedback.classList.remove('show'); feedback.textContent = ''; } }); });
+  form.addEventListener('submit', function(e){
+    if (feedback) { feedback.classList.remove('show'); feedback.textContent = ''; }
+    form.querySelectorAll('.input-error').forEach(function(el){ el.classList.remove('input-error'); });
+    var u = (usernameInput && usernameInput.value.trim() === '');
+    var p = (passwordInput && passwordInput.value.trim() === '');
+    if (u || p) {
+      e.preventDefault();
+      if (usernameInput) usernameInput.classList.toggle('input-error', u);
+      if (passwordInput) passwordInput.classList.toggle('input-error', p);
+      if (feedback) { feedback.textContent = '请填写用户名和密码'; feedback.classList.add('show'); }
+      return false;
+    }
+  });
+  form.querySelectorAll('input[type=password]').forEach(function(input){
+    var p = input.closest('p');
+    if (!p) return;
+    p.classList.add('pwd-row');
+    var wrap = document.createElement('div');
+    wrap.className = 'pwd-input-wrap';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pwd-toggle';
+    btn.textContent = '显示密码';
+    btn.onclick = function(){
+      if (input.type === 'password') { input.type = 'text'; btn.textContent = '隐藏密码'; }
+      else { input.type = 'password'; btn.textContent = '显示密码'; }
+    };
+    wrap.appendChild(btn);
+  });
+  document.querySelectorAll('.one-click-login').forEach(function(btn){
+    btn.onclick = function(){
+      var u = form.querySelector('input[name=username]');
+      var p = form.querySelector('input[name=password]');
+      if (u && p) { u.value = btn.dataset.username; p.value = btn.dataset.password; form.submit(); }
+    };
+  });
+})();
+</script>
+{% endblock %}

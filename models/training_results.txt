@@ -1,0 +1,6 @@
+Diabetes Prediction - Training Results
+TPU used: False
+Output dir: /kaggle/working
+Model: /kaggle/working/diabetes_model.keras
+loss: 0.33867552876472473
+compile_metrics: 0.851624071598053

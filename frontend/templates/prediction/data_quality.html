@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}数据质量报告{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>数据质量报告</h2>
+  <p style="color:#64748b;font-size:14px;">基于预测记录的特征完整率统计（仅医护人员/管理员可见）。</p>
+  <p><strong>预测记录总数：</strong> {{ total }}</p>
+  {% if total > 0 %}
+  <p><strong>整体特征完整率（各字段非空占比平均）：</strong> {{ overall }}%</p>
+  <table style="width:100%; border-collapse: collapse; margin-top: 16px;">
+    <thead><tr style="border-bottom:1px solid #ddd;"><th style="text-align:left;">特征</th><th style="text-align:right;">完整率(%)</th></tr></thead>
+    <tbody>
+      {% for key, pct in completeness.items %}
+      <tr style="border-bottom:1px solid #eee;"><td>{{ key }}</td><td style="text-align:right;">{{ pct }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p style="margin-top:16px;font-size:13px;color:#64748b;">说明：完整率 = 该特征在样本记录中非空的条数 / 总条数 × 100%。样本取最近 2000 条。</p>
+  {% else %}
+  <p>暂无预测记录，无法统计。</p>
+  {% endif %}
+</div>
+{% endblock %}

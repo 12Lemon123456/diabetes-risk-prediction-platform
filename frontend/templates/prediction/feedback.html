@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}满意度反馈{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 480px; margin: 24px auto;">
+  <h2>满意度反馈</h2>
+  {% if submitted %}
+  <p style="padding:16px;background:#dcfce7;border-radius:8px;color:#166534;">感谢您的反馈，我们会持续改进。</p>
+  <p><a href="{% url 'prediction:home' %}" class="btn">返回首页</a></p>
+  {% else %}
+  <p style="color:#64748b;font-size:14px;margin-bottom:20px;">请对系统使用体验进行评分（1–5 分）并可选填写意见。</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-row" style="margin-bottom:18px;">
+      <label>评分（1–5 分）</label>
+      <select name="rating" required style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:8px; font-size:15px;">
+        <option value="">请选择</option>
+        <option value="1">1 分</option>
+        <option value="2">2 分</option>
+        <option value="3">3 分</option>
+        <option value="4">4 分</option>
+        <option value="5">5 分</option>
+      </select>
+    </div>
+    <div class="form-row" style="margin-bottom:18px;">
+      <label>意见（选填）</label>
+      <textarea name="comment" rows="4" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:8px; font-size:15px;" placeholder="您的建议或意见"></textarea>
+    </div>
+    <button type="submit" class="btn">提交</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

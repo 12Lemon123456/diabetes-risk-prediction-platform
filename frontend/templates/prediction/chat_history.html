@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}AI 咨询历史记录{% endblock %}
+{% block extra_css %}
+<style>
+  .chat-history-wrap { max-width: 800px; margin: 0 auto; padding: 0 4px; border-left: 4px solid #2563eb; box-shadow: 0 4px 24px rgba(0,0,0,0.06); border-radius: 0 12px 12px 0; }
+  .chat-history-wrap h2 { margin: 0 0 6px; font-size: 24px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; }
+  .chat-history-wrap .sub { color: #64748b; font-size: 14px; line-height: 1.55; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #e2e8f0; }
+  .chat-history-wrap .back-link { display: inline-flex; align-items: center; margin-bottom: 20px; padding: 8px 14px; color: #2563eb; text-decoration: none; font-weight: 500; font-size: 14px; background: #eff6ff; border-radius: 10px; transition: background 0.2s, color 0.2s; }
+  .chat-history-wrap .back-link:hover { background: #dbeafe; color: #1d4ed8; text-decoration: none; }
+  .history-list { list-style: none; padding: 0; margin: 0; }
+  .history-session { display: flex; flex-direction: column; margin-bottom: 24px; padding: 18px 20px; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .history-session:last-of-type { margin-bottom: 0; }
+  .history-session-title { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #334155; margin: 0 0 16px; padding: 8px 14px; background: #f8fafc; border-radius: 10px; border-left: 3px solid #2563eb; }
+  .history-session-title .session-num { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; margin-right: 6px; font-size: 12px; color: #fff; background: #2563eb; border-radius: 6px; }
+  .history-msg-list { list-style: none; padding: 0 0 0 24px; margin: 0; border-left: 2px solid #e2e8f0; }
+  .history-msg-list .history-msg-item { position: relative; margin-bottom: 16px; padding-left: 0; }
+  .history-msg-list .history-msg-item:last-child { margin-bottom: 0; }
+  .history-msg-list .history-msg-item::before { content: ''; position: absolute; left: -29px; top: 22px; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; border: 2px solid #fff; box-shadow: 0 0 0 1px #e2e8f0; }
+  .history-msg-list .history-msg-item.user::before { background: #2563eb; }
+  .history-msg { padding: 14px 18px; border-radius: 14px; max-width: 88%; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: box-shadow 0.2s; }
+  .history-msg:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .history-msg.user { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #fff; margin-left: 0; margin-right: auto; }
+  .history-msg.assistant { background: #fff; border: 1px solid #e2e8f0; margin-left: auto; margin-right: 0; }
+  .history-msg .role { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; opacity: 0.92; }
+  .history-msg.user .role { color: rgba(255,255,255,0.95); }
+  .history-msg.assistant .role { color: #64748b; }
+  .history-msg .content { font-size: 15px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .history-msg .time { font-size: 11px; margin-top: 10px; padding-top: 6px; border-top: 1px solid rgba(0,0,0,0.06); }
+  .history-msg.user .time { color: rgba(255,255,255,0.8); border-top-color: rgba(255,255,255,0.2); }
+  .history-msg.assistant .time { color: #94a3b8; }
+  .history-other-title { margin-top: 24px; margin-bottom: 12px; padding: 10px 16px; font-size: 13px; font-weight: 600; color: #64748b; background: #f8fafc; border-radius: 10px; }
+  .history-date-list { list-style: none; padding: 0; margin: 0; }
+  .history-date-item { margin-bottom: 20px; }
+  .history-date { font-size: 13px; font-weight: 600; color: #475569; margin: 0 0 12px; padding: 8px 0 8px 16px; border-left: 3px solid #94a3b8; }
+  .history-date-item .history-msg-list { margin-top: 8px; }
+  .history-empty { text-align: center; padding: 56px 28px; color: #64748b; font-size: 15px; line-height: 1.7; background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 14px; }
+  .history-empty a { color: #2563eb; font-weight: 500; }
+  .history-empty a:hover { text-decoration: underline; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card chat-history-wrap">
+  <a href="{% url 'prediction:chat' %}" class="back-link">← 返回 AI 咨询</a>
+  <h2>AI 咨询历史记录</h2>
+  <p class="sub">每次「新对话」会保存为一条会话，此处按会话展示历史对话。</p>
+  {% if by_session %}
+  <ol class="history-list" start="1">
+    {% for item in by_session %}
+    <li class="history-session">
+      <div class="history-session-title"><span class="session-num">{{ forloop.counter }}</span>会话 {{ item.session.created_at|date:"Y-m-d H:i" }}</div>
+      <ul class="history-msg-list">
+        {% for m in item.messages %}
+        <li class="history-msg-item {{ m.role }}">
+          <div class="history-msg {{ m.role }}">
+            <div class="role">{% if m.role == 'user' %}我{% else %}AI{% endif %}</div>
+            <div class="content">{{ m.content }}</div>
+            <div class="time">{{ m.created_at|time:"H:i" }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+  {% if ungrouped_by_date %}
+  <div class="history-other-title">其他历史（按日期）</div>
+  <ul class="history-date-list">
+    {% for date, msgs in ungrouped_by_date.items %}
+    <li class="history-date-item">
+      <div class="history-date">{{ date }}</div>
+      <ul class="history-msg-list">
+        {% for m in msgs %}
+        <li class="history-msg-item {{ m.role }}">
+          <div class="history-msg {{ m.role }}">
+            <div class="role">{% if m.role == 'user' %}我{% else %}AI{% endif %}</div>
+            <div class="content">{{ m.content }}</div>
+            <div class="time">{{ m.created_at|time:"H:i" }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if not by_session and not ungrouped_by_date %}
+    <div class="history-empty">暂无历史对话，<a href="{% url 'prediction:chat' %}">去 AI 咨询</a>开始对话；开启「新对话」后，当前对话会保存到此处。</div>
+  {% endif %}
+</div>
+{% endblock %}

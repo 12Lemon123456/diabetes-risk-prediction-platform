@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}注册{% endblock %}
+{% block extra_css %}
+<style>
+  .register-card { max-width: 680px; margin: 28px auto; padding: 36px 40px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; border-left: 4px solid #2c5aa0; background: #fff; }
+  .register-card h2 { margin: 0 0 6px; font-size: 26px; color: #1e293b; font-weight: 700; letter-spacing: -0.02em; }
+  .register-card .sub { font-size: 14px; color: #64748b; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid #f1f5f9; }
+  .register-card form { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 32px; align-items: start; }
+  .register-card form p { margin: 0; min-height: 1px; }
+  .register-card form > .btn[type=submit] { grid-column: 1 / -1; margin-top: 8px; }
+  .register-card #work-id-row { grid-column: 1 / -1; padding-top: 4px; }
+  .register-card label { display: block; font-weight: 600; color: #334155; margin-bottom: 8px; font-size: 14px; }
+  .register-card .form-input, .register-card .form-select,
+  .register-card input[type=text], .register-card input[type=password], .register-card input[type=email] {
+    width: 100%; max-width: 100%; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 15px; background: #fafafa;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .register-card input:focus { background: #fff; }
+  .register-card .form-select { cursor: pointer; appearance: none; background-color: #fafafa; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+  .register-card .form-select:focus { background-color: #fff; }
+  .register-card .form-input:focus, .register-card .form-select:focus,
+  .register-card input[type=text]:focus, .register-card input[type=password]:focus, .register-card input[type=email]:focus {
+    outline: none; border-color: #2c5aa0; box-shadow: 0 0 0 3px rgba(44,90,160,0.18);
+  }
+  .register-card .helptext { font-size: 11px; color: #64748b; margin-top: 8px; line-height: 1.5; }
+  .register-card .helptext ul { margin: 0; padding: 12px 14px 12px 20px; background: #f8fafc; border-radius: 8px; border: 1px solid #f1f5f9; list-style: none; }
+  .register-card .helptext ul li { position: relative; padding-left: 14px; margin-bottom: 4px; }
+  .register-card .helptext ul li:last-child { margin-bottom: 0; }
+  .register-card .helptext ul li::before { content: ''; position: absolute; left: 0; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: #94a3b8; }
+  .register-card .errorlist { font-size: 13px; margin-top: 6px; list-style: none; padding-left: 0; color: #dc2626; }
+  .register-card .btn[type=submit] {
+    padding: 14px 32px; font-size: 16px; font-weight: 600; border-radius: 10px; width: 100%;
+    background: linear-gradient(135deg, #1e4a8a 0%, #2c5aa0 100%); border: none; cursor: pointer; color: #fff; transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .register-card .btn[type=submit]:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(44,90,160,0.35); }
+  .register-card .pwd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .register-card .pwd-row label { flex: 0 0 100%; }
+  .register-card .pwd-row .pwd-input-wrap { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
+  .register-card .pwd-row .pwd-input-wrap input { flex: 1; min-width: 0; }
+  .register-card .pwd-toggle { flex: 0 0 auto; padding: 8px 14px; font-size: 13px; color: #2c5aa0; cursor: pointer; border: 1px solid #93c5fd; border-radius: 8px; background: #eff6ff; white-space: nowrap; }
+  .register-card .pwd-toggle:hover { background: #dbeafe; border-color: #2c5aa0; }
+  .register-card .login-link { margin-top: 24px; padding-top: 20px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 14px; color: #64748b; }
+  .register-card .login-link a { color: #2c5aa0; font-weight: 500; text-decoration: none; }
+  .register-card .login-link a:hover { text-decoration: underline; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card register-card">
+  <h2>注册</h2>
+  <p class="sub">创建账号后即可使用个体风险预测等功能</p>
+  <form method="post" class="form-with-pwd-toggle" id="register-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn">注册</button>
+  </form>
+  <p class="login-link">已有账号？<a href="{% url 'accounts:login' %}">去登录</a></p>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  var form = document.getElementById('register-form');
+  if (!form) return;
+  form.querySelectorAll('input[type=password]').forEach(function(input){
+    var p = input.closest('p');
+    if (!p) return;
+    p.classList.add('pwd-row');
+    var wrap = document.createElement('div');
+    wrap.className = 'pwd-input-wrap';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pwd-toggle';
+    btn.textContent = '显示密码';
+    btn.onclick = function(){
+      if (input.type === 'password') { input.type = 'text'; btn.textContent = '隐藏密码'; }
+      else { input.type = 'password'; btn.textContent = '显示密码'; }
+    };
+    wrap.appendChild(btn);
+  });
+  var roleSelect = form.querySelector('select[name=role]');
+  var workIdInput = form.querySelector('input[name=work_id]');
+  if (roleSelect && workIdInput) {
+    var workIdRow = workIdInput.closest('p');
+    if (workIdRow) {
+      workIdRow.id = 'work-id-row';
+      workIdRow.style.display = roleSelect.value === 'staff' ? 'block' : 'none';
+    }
+    roleSelect.addEventListener('change', function(){
+      var isDoctor = this.value === 'staff';
+      workIdRow.style.display = isDoctor ? 'block' : 'none';
+      workIdInput.required = isDoctor;
+    });
+    workIdInput.required = roleSelect.value === 'staff';
+  }
+})();
+</script>
+{% endblock %}

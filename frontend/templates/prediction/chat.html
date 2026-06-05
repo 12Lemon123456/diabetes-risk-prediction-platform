@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}AI 咨询{% endblock %}
+{% block extra_css %}
+<style>
+  .chat-wrap { max-width: 720px; margin: 0 auto; border-left: 4px solid #2c5aa0; box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
+  .chat-wrap h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; }
+  .chat-wrap .desc { color: #64748b; font-size: 14px; line-height: 1.6; margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid #f1f5f9; }
+  .chat-messages { min-height: 380px; height: 380px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; margin-bottom: 20px; background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); }
+  .chat-messages::-webkit-scrollbar { width: 10px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 5px; }
+  .chat-messages::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  .chat-msg { margin-bottom: 18px; padding: 14px 18px; border-radius: 14px; max-width: 85%; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: box-shadow 0.2s; }
+  .chat-msg:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .chat-msg.user { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #fff; margin-left: 0; margin-right: auto; }
+  .chat-msg.user .role { color: rgba(255,255,255,0.92); font-size: 12px; }
+  .chat-msg.assistant { background: #fff; border: 1px solid #e2e8f0; margin-left: auto; margin-right: 0; }
+  .chat-msg .role { font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 8px; }
+  .chat-msg .content { font-size: 15px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .chat-empty-hint { color: #94a3b8; font-size: 15px; text-align: center; padding: 56px 28px; line-height: 1.7; }
+  .chat-input-wrap { display: flex; gap: 14px; align-items: flex-end; }
+  .chat-input-wrap textarea { flex: 1; min-height: 92px; padding: 16px 18px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 15px; resize: vertical; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; }
+  .chat-input-wrap textarea:focus { outline: none; border-color: #2c5aa0; box-shadow: 0 0 0 3px rgba(44,90,160,0.12); }
+  .chat-input-wrap textarea::placeholder { color: #94a3b8; }
+  .chat-input-wrap .btn { flex-shrink: 0; padding: 16px 28px; border-radius: 12px; font-weight: 600; box-shadow: 0 2px 10px rgba(44,90,160,0.28); }
+  .chat-input-wrap .btn:hover { box-shadow: 0 4px 14px rgba(44,90,160,0.38); }
+  .chat-toolbar { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .chat-toolbar .btn-secondary { font-size: 14px; padding: 9px 18px; border-radius: 10px; }
+  .chat-toolbar .btn-secondary:hover { background: #475569; }
+  .chat-toolbar-link { text-decoration: none; }
+  .chat-toolbar-link:hover { color: #fff; text-decoration: none; }
+  .api-warn { padding: 16px 18px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 12px; color: #92400e; margin-bottom: 20px; font-size: 14px; line-height: 1.55; }
+  /* 居中确认弹窗 */
+  .chat-modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; z-index: 9999; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+  .chat-modal-overlay.is-visible { opacity: 1; visibility: visible; }
+  .chat-modal { background: #fff; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); max-width: 400px; width: 90%; padding: 24px; transform: scale(0.95); transition: transform 0.2s; }
+  .chat-modal-overlay.is-visible .chat-modal { transform: scale(1); }
+  .chat-modal-title { font-size: 18px; font-weight: 600; color: #0f172a; margin: 0 0 12px; }
+  .chat-modal-body { font-size: 15px; color: #475569; line-height: 1.6; margin-bottom: 24px; }
+  .chat-modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+  .chat-modal-actions .btn { padding: 10px 20px; border-radius: 10px; font-size: 15px; }
+  .chat-modal-actions .btn-secondary { background: #e2e8f0; color: #475569; border: none; }
+  .chat-modal-actions .btn-secondary:hover { background: #cbd5e1; }
+  .chat-modal-actions .btn:not(.btn-secondary) { background: #2563eb; color: #fff; }
+  .chat-modal-actions .btn:not(.btn-secondary):hover { background: #1d4ed8; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="chat-modal-overlay" id="chat-modal-overlay" aria-hidden="true">
+  <div class="chat-modal" id="chat-modal" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+    <h3 class="chat-modal-title" id="chat-modal-title"></h3>
+    <p class="chat-modal-body" id="chat-modal-body"></p>
+    <div class="chat-modal-actions" id="chat-modal-actions"></div>
+  </div>
+</div>
+<div class="card chat-wrap">
+  <h2>AI 糖尿病咨询</h2>
+  <p class="desc">基于讯飞星火大模型，仅回答与糖尿病、健康管理相关的问题；结合您最近一次预测结果提供参考建议。</p>
+  {% if not api_configured %}
+  <div class="api-warn">当前为<strong>演示模式</strong>，您可正常提问并收到示例回复。管理员配置环境变量 XFYUN_SPARK_API_PASSWORD（讯飞开放平台 APIPassword）后即可获得真实 AI 回复。</div>
+  {% endif %}
+  <div class="chat-messages" id="chat-messages">
+    <div class="chat-empty-hint" id="chat-empty-hint">暂无对话，在下方输入您的问题开始咨询</div>
+  </div>
+  <form id="chat-form" class="chat-input-wrap" action="javascript:void(0)" method="post" onsubmit="return false;">
+    {% csrf_token %}
+    <textarea id="chat-input" name="content" placeholder="请输入您的问题（如：糖尿病日常饮食注意什么？）"></textarea>
+    <button type="button" class="btn" id="chat-send">发送</button>
+  </form>
+  <div class="chat-toolbar">
+    <button type="button" class="btn btn-secondary" id="chat-new">新对话</button>
+    <a href="{% url 'prediction:chat_history' %}" class="btn btn-secondary chat-toolbar-link">历史记录</a>
+    <button type="button" class="btn btn-secondary" id="chat-clear">清空对话</button>
+  </div>
+  {% url "prediction:chat_send" as chat_send_url %}
+  {% url "prediction:chat_new_session" as chat_new_session_url %}
+  <script type="application/json" id="chat-history-data">{{ history_json|safe }}</script>
+  <script>
+(function(){
+  window.CHAT_SEND_URL = "{{ chat_send_url|escapejs }}";
+  window.CHAT_NEW_SESSION_URL = "{{ chat_new_session_url|escapejs }}";
+  var currentSessionId = {{ session_id|default:0 }};
+  var history = [];
+  try {
+    var el = document.getElementById('chat-history-data');
+    if (el && el.textContent) history = JSON.parse(el.textContent);
+    if (!Array.isArray(history)) history = [];
+  } catch (e) { history = []; }
+  function getCsrfToken(){
+    try {
+      var input = document.querySelector('input[name=csrfmiddlewaretoken]');
+      if (input && input.value) return input.value;
+      var m = document.cookie && document.cookie.match(/\bcsrftoken=([^;]+)/);
+      return m ? m[1] : '';
+    } catch (e) { return ''; }
+  }
+  var _modalCancelCallback = null;
+  function closeModal(){ var o = document.getElementById('chat-modal-overlay'); if (o) { o.classList.remove('is-visible'); o.setAttribute('aria-hidden', 'true'); } }
+  function showConfirmModal(title, message, onConfirm, onCancel){
+    var overlay = document.getElementById('chat-modal-overlay');
+    var titleEl = document.getElementById('chat-modal-title');
+    var bodyEl = document.getElementById('chat-modal-body');
+    var actionsEl = document.getElementById('chat-modal-actions');
+    if (!overlay || !titleEl || !bodyEl || !actionsEl) return;
+    titleEl.textContent = title || '确认';
+    bodyEl.textContent = message || '';
+    actionsEl.innerHTML = '';
+    _modalCancelCallback = onCancel || null;
+    var doCancel = function(){ if (_modalCancelCallback) { _modalCancelCallback(); _modalCancelCallback = null; } closeModal(); };
+    var cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn btn-secondary';
+    cancelBtn.textContent = '取消';
+    cancelBtn.onclick = doCancel;
+    var okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'btn';
+    okBtn.textContent = '确定';
+    okBtn.onclick = function(){ _modalCancelCallback = null; closeModal(); if (onConfirm) onConfirm(); };
+    actionsEl.appendChild(cancelBtn);
+    actionsEl.appendChild(okBtn);
+    overlay.classList.add('is-visible');
+    overlay.setAttribute('aria-hidden', 'false');
+    overlay.onclick = function(e){ if (e.target === overlay) doCancel(); };
+  }
+  function showAlertModal(message){
+    var overlay = document.getElementById('chat-modal-overlay');
+    var titleEl = document.getElementById('chat-modal-title');
+    var bodyEl = document.getElementById('chat-modal-body');
+    var actionsEl = document.getElementById('chat-modal-actions');
+    if (!overlay || !titleEl || !bodyEl || !actionsEl) return;
+    titleEl.textContent = '提示';
+    bodyEl.textContent = message || '';
+    actionsEl.innerHTML = '';
+    _modalCancelCallback = null;
+    var okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'btn';
+    okBtn.textContent = '确定';
+    okBtn.onclick = closeModal;
+    actionsEl.appendChild(okBtn);
+    overlay.classList.add('is-visible');
+    overlay.setAttribute('aria-hidden', 'false');
+    overlay.onclick = function(e){ if (e.target === overlay) closeModal(); };
+  }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { var o = document.getElementById('chat-modal-overlay'); if (o && o.classList.contains('is-visible')) { if (_modalCancelCallback) { _modalCancelCallback(); _modalCancelCallback = null; } closeModal(); } } });
+  function escapeHtml(s){ try { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; } catch (e) { return String(s).replace(/[<>\"\']/g, ''); } }
+  function renderMessages(){
+    var messagesEl = document.getElementById('chat-messages');
+    if (!messagesEl) return;
+    messagesEl.innerHTML = '';
+    if (history.length === 0) {
+      var hint = document.createElement('div');
+      hint.className = 'chat-empty-hint';
+      hint.textContent = '暂无对话，在下方输入您的问题开始咨询';
+      messagesEl.appendChild(hint);
+    } else {
+      for (var i = 0; i < history.length; i++) {
+        var m = history[i];
+        var div = document.createElement('div');
+        div.className = 'chat-msg ' + (m.role || 'user');
+        div.innerHTML = '<div class="role">' + (m.role === 'user' ? '我' : 'AI') + '</div><div class="content">' + escapeHtml(m.content || '') + '</div>';
+        messagesEl.appendChild(div);
+      }
+    }
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+  function addMessage(role, content){
+    history.push({ role: role, content: content });
+    renderMessages();
+  }
+  var sending = false;
+  function doSend(){
+    if (sending) return;
+    var inp = document.getElementById('chat-input');
+    var sendBtn = document.getElementById('chat-send');
+    var text = (inp && inp.value ? inp.value : '').trim();
+    if (!text) return;
+    var token = getCsrfToken();
+    if (!token) { showAlertModal('页面 CSRF 未加载，请刷新后重试。'); return; }
+    sending = true;
+    if (inp) inp.value = '';
+    addMessage('user', text);
+    addMessage('assistant', '生成中，大约需要1~2分钟，请稍等。');
+    if (sendBtn) sendBtn.disabled = true;
+    var url = window.CHAT_SEND_URL || '/chat/send/';
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+      body: JSON.stringify({ content: text, session_id: currentSessionId }),
+      credentials: 'same-origin'
+    }).then(function(r){
+      if (!r.ok) return r.text().then(function(t){ throw new Error(r.status + ': ' + (t && t.slice(0, 120))); });
+      return r.text();
+    }).then(function(text){
+      var data = {};
+      try { data = JSON.parse(text); } catch (e) { data = { reply: '响应格式错误，请刷新重试。' }; }
+      if (data.session_id != null) currentSessionId = data.session_id;
+      history.pop();
+      addMessage('assistant', data.reply || data.error || '无回复');
+    }).catch(function(e){
+      history.pop();
+      addMessage('assistant', '请求失败，请重试。' + (e && e.message ? String(e.message).slice(0, 80) : ''));
+    }).finally(function(){ sending = false; var b = document.getElementById('chat-send'); if (b) b.disabled = false; });
+  }
+  function doClear(){
+    showConfirmModal('清空对话', '确定清空当前对话记录？仅清空本页显示，历史仍保存在服务器。', function(){ history = []; renderMessages(); });
+  }
+  function doNewChat(){
+    function startNew(){
+      var token = getCsrfToken();
+      if (!token) { showAlertModal('页面 CSRF 未加载，请刷新后重试。'); return; }
+      var url = window.CHAT_NEW_SESSION_URL || '/chat/new-session/';
+      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token }, credentials: 'same-origin' })
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+          if (data.session_id != null) currentSessionId = data.session_id;
+          history = [];
+          renderMessages();
+        })
+        .catch(function(){ showAlertModal('创建新会话失败，请刷新页面后重试。'); });
+    }
+    if (history.length === 0) { startNew(); return; }
+    showConfirmModal('新对话', '开始新对话？当前对话已保存为历史会话，可在「历史记录」中查看。', startNew);
+  }
+  window.doChatSend = doSend;
+  window.doChatClear = doClear;
+  window.doChatNew = doNewChat;
+  document.body.addEventListener('click', function(e){
+    var t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === 'chat-send') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!document.getElementById('chat-send').disabled) doSend();
+      return false;
+    }
+    if (t.id === 'chat-new') {
+      e.preventDefault();
+      e.stopPropagation();
+      doNewChat();
+      return false;
+    }
+    if (t.id === 'chat-clear') {
+      e.preventDefault();
+      e.stopPropagation();
+      doClear();
+      return false;
+    }
+  }, true);
+  document.addEventListener('DOMContentLoaded', function(){
+    var form = document.getElementById('chat-form');
+    if (form) form.onsubmit = function(ev){ ev.preventDefault(); doSend(); return false; };
+    var input = document.getElementById('chat-input');
+    if (input) input.onkeydown = function(ev){ if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); doSend(); return false; } };
+    renderMessages();
+  });
+  if (document.readyState !== 'loading') renderMessages();
+})();
+  </script>
+</div>
+{% endblock %}
+{% block extra_js %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}患者统计{% endblock %}
+{% block extra_css %}
+<style>
+  .stat-chart { width: 100%; height: 260px; margin: 16px 0 24px; }
+  .stat-section { margin-bottom: 28px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>患者统计</h2>
+  <p>按风险等级、生理指标与生活习惯统计预测记录（仅医护人员/管理员可见）。</p>
+  <p><strong>总预测次数：</strong> {{ total }}</p>
+
+  <div class="stat-section">
+    <h3 style="font-size:16px;color:#334155;margin:0 0 8px;">风险等级分布</h3>
+    {% if risk_chart_json %}
+    <div id="risk-chart" class="stat-chart"></div>
+    {% endif %}
+  </div>
+  {% if lifestyle_chart_json %}
+  <div class="stat-section">
+    <h3 style="font-size:16px;color:#334155;margin:0 0 8px;">生活习惯分布（体育锻炼 / 吸烟占比）</h3>
+    <div id="lifestyle-chart" class="stat-chart"></div>
+  </div>
+  {% endif %}
+  {% if phys_chart_json %}
+  <div class="stat-section">
+    <h3 style="font-size:16px;color:#334155;margin:0 0 8px;">生理指标统计（高血压阳性率、BMI 分类占比 %）</h3>
+    <div id="phys-chart" class="stat-chart"></div>
+  </div>
+  {% endif %}
+
+  <table style="width:100%; border-collapse: collapse;">
+    <thead><tr style="border-bottom:1px solid #ddd;"><th style="text-align:left;">风险等级</th><th style="text-align:right;">次数</th></tr></thead>
+    <tbody>
+      {% for r in by_risk %}
+      <tr style="border-bottom:1px solid #eee;"><td>{{ r.label }}</td><td style="text-align:right;">{{ r.count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if risk_chart_json or lifestyle_chart_json or phys_chart_json %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+(function(){
+  var barOpt = function(domId, data, title){
+    if (!data || !data.length) return;
+    var names = data.map(function(d){ return d.name; });
+    var values = data.map(function(d){ return d.value; });
+    var dom = document.getElementById(domId);
+    if (!dom) return;
+    var chart = echarts.init(dom);
+    chart.setOption({
+      tooltip: { trigger: 'axis' },
+      toolbox: { feature: { saveAsImage: { title: '导出图片' } } },
+      grid: { left: '14%', right: '10%', top: '10%', bottom: '18%' },
+      xAxis: { type: 'category', data: names, axisLabel: { fontSize: 11, rotate: names.length > 4 ? 25 : 0 }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+      yAxis: { type: 'value', axisLine: { show: false }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+      series: [{ type: 'bar', data: values, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#60a5fa' }, { offset: 1, color: '#2563eb' }] }, borderRadius: [6, 6, 0, 0] }, barWidth: '55%' }]
+    });
+  };
+  {% if risk_chart_json %}
+  barOpt('risk-chart', {{ risk_chart_json|safe }}, '风险等级');
+  {% endif %}
+  {% if lifestyle_chart_json %}
+  barOpt('lifestyle-chart', {{ lifestyle_chart_json|safe }}, '生活习惯');
+  {% endif %}
+  {% if phys_chart_json %}
+  barOpt('phys-chart', {{ phys_chart_json|safe }}, '生理指标');
+  {% endif %}
+})();
+</script>
+{% endif %}
+{% endblock %}
